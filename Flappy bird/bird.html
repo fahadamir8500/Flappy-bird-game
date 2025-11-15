@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Flappy Bird – Smooth Balanced Version</title>
+
+  <style>
+    body {
+      margin: 0;
+      background: #70c5ce;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      user-select: none;
+      font-family: Arial;
+    }
+
+    #gameCanvas {
+  background: url('img/background.png') repeat-y center top;
+  background-size: cover;
+  border: 2px solid #000;
+}
+
+    #popup {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      padding: 20px 30px;
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.4);
+      text-align: center;
+      display: none;
+    }
+
+    #popup button {
+      margin-top: 15px;
+      padding: 10px 20px;
+      border: none;
+      background: #4ec0ca;
+      cursor: pointer;
+      border-radius: 5px;
+      font-size: 16px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <canvas id="gameCanvas" width="400" height="600"></canvas>
+
+  <div id="popup">
+    <h2>Game Over</h2>
+    <button onclick="retryGame()">Retry</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const popup = document.getElementById("popup");
+
+    let bird, pipes, frame, score, gameOver, gameStarted;
+    // Load bird image
+let birdImage = new Image();
+birdImage.src = "img/bird.png";  // Put your bird image in the img folder
+// Load pipe image
+let pipeImage = new Image();
+pipeImage.src = "img/pipes.png";
+//sound 
+// Background music
+let backgroundMusic = new Audio("sound/background.mp3");
+backgroundMusic.loop = true;
+backgroundMusic.volume = 0.3;
+
+//222222222222222
+
+function drawBird() {
+  ctx.save();
+  ctx.translate(bird.x + bird.width / 2, bird.y + bird.height / 2);
+  ctx.rotate(bird.rotation);
+  // Draw image instead of rectangle
+  ctx.drawImage(birdImage, -bird.width / 2, -bird.height / 2, bird.width, bird.height);
+  ctx.restore();
+}
+//333333333333333333
+
+
+
+
+
+    resetGame();
+
+    document.addEventListener("click", () => {
+  if (!gameStarted) {
+    gameStarted = true;
+    backgroundMusic.play(); // Start music
+  }
+  bird.velocity = bird.jump;
+});
+
+
+
+
+    function resetGame() {
+      bird = {
+        x: 70,
+        y: 250,
+        width: 40,
+        height: 30,
+
+        gravity: 0.20,   // slower fall
+        velocity: 0,
+        jump: -5.2,      // FIXED: gentler upward jump
+        rotation: 0
+      };
+
+      pipes = [];
+      frame = 0;
+      score = 0;
+      gameOver = false;
+      gameStarted = false;
+      popup.style.display = "none";
+    }
+
+   function retryGame() {
+  resetGame();
+  backgroundMusic.currentTime = 0;
+  backgroundMusic.play(); // Restart music
+  gameLoop();
+}
+    
+
+    // function drawPipes() {
+    //   ctx.fillStyle = "green";
+    //   pipes.forEach(pipe => {
+    //     ctx.fillRect(pipe.x, 0, pipe.width, pipe.top);
+    //     ctx.fillRect(pipe.x, canvas.height - pipe.bottom, pipe.width, pipe.bottom);
+    //   });
+    // }
+    function drawPipes() {
+  pipes.forEach(pipe => {
+    // Draw top pipe (flipped upside down)
+    ctx.save();
+    ctx.translate(pipe.x + pipe.width / 2, pipe.top / 2);
+    ctx.scale(1, -1); // Flip vertically for top pipe
+    ctx.drawImage(pipeImage, -pipe.width / 2, -pipe.top / 2, pipe.width, pipe.top);
+    ctx.restore();
+    
+    // Draw bottom pipe (normal)
+    ctx.drawImage(pipeImage, pipe.x, canvas.height - pipe.bottom, pipe.width, pipe.bottom);
+  });
+}
+
+    function updatePipes() {
+      if (frame % 90 === 0) {
+        let top = Math.random() * 200 + 40;
+        let gap = 320; // large gap (easy)
+
+       pipes.push({
+  x: canvas.width,
+  width: 50,
+  top: top,
+  bottom: canvas.height - (top + gap),
+  scored: false  // ADD THIS LINE
+});
+      }
+
+      pipes.forEach(pipe => {
+  pipe.x -= 2.2;
+
+  // Check collision
+  if (
+    bird.x < pipe.x + pipe.width &&
+    bird.x + bird.width > pipe.x &&
+    (bird.y < pipe.top || bird.y + bird.height > canvas.height - pipe.bottom)
+  ) {
+    endGame();
+  }
+
+  // ADD THIS: Check if bird passed the pipe
+  if (!pipe.scored && pipe.x + pipe.width < bird.x) {
+    score++;
+    pipe.scored = true;
+  }
+});
+
+      pipes = pipes.filter(pipe => pipe.x + pipe.width > 0);
+    }
+
+    function drawScore() {
+      ctx.fillStyle = "white";
+      ctx.font = "32px Arial";
+      ctx.fillText(score, 20, 50);
+    }
+
+   function endGame() {
+  gameOver = true;
+  popup.style.display = "block";
+  
+  // Stop music
+  backgroundMusic.pause();
+  backgroundMusic.currentTime = 0;
+}
+    function gameLoop() {
+      if (gameOver) return;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (gameStarted) {
+        bird.velocity += bird.gravity;
+        bird.y += bird.velocity;
+        bird.rotation = Math.min(Math.max(bird.velocity / 10, -0.5), 1.2);
+      }
+
+      if (bird.y < 0 || bird.y + bird.height > canvas.height) {
+        endGame();
+      }
+
+      drawBird();
+
+      if (gameStarted) {
+        updatePipes();
+        frame++;
+
+        // pipes.forEach(pipe => {
+        //   if (pipe.x + pipe.width === Math.floor(bird.x)) score++;
+        // });
+      }
+
+      drawPipes();
+      drawScore();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    gameLoop();
+  </script>
+
+</body>
+</html>
